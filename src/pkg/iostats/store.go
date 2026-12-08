@@ -20,6 +20,8 @@ var (
 	ErrStoreNotReady = errors.New("iostats store not ready")
 )
 
+const minFreelistPagesForVacuum = 64
+
 // Store IO 统计存储接口
 type Store interface {
 	// SaveIOStat 保存 IO 统计数据
@@ -509,7 +511,7 @@ func (s *SQLiteStore) GetFilters(ctx context.Context) (*FiltersResponse, error) 
 
 // Cleanup 清理过期数据
 func (s *SQLiteStore) Cleanup(ctx context.Context, retentionDays int) error {
-	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
 	defer cancel()
 
 	cutoff := time.Now().AddDate(0, 0, -retentionDays).UnixMilli()
@@ -538,6 +540,51 @@ func (s *SQLiteStore) Cleanup(ctx context.Context, retentionDays int) error {
 		return fmt.Errorf("failed to cleanup memory_stats: %w", err)
 	}
 
+	if err := s.compactDatabase(ctx); err != nil {
+		return fmt.Errorf("failed to compact iostats database: %w", err)
+	}
+
+	return nil
+}
+
+// compactDatabase 回收清理后留下的空闲页，避免数据库文件无限增长。
+func (s *SQLiteStore) compactDatabase(ctx context.Context) error {
+	var autoVacuum int
+	if err := s.db.QueryRowContext(ctx, `PRAGMA auto_vacuum`).Scan(&autoVacuum); err != nil {
+		return err
+	}
+
+	switch autoVacuum {
+	case 2:
+		// 已启用增量自动回收，直接释放现有空闲页。
+		if _, err := s.db.ExecContext(ctx, `PRAGMA incremental_vacuum`); err != nil {
+			return err
+		}
+	case 0:
+		// 旧数据库尚未启用自动回收。空闲页足够多时执行一次 VACUUM，
+		// 同时把数据库切换为增量自动回收，避免以后每天做全量整理。
+		var pageCount, freelistCount int64
+		if err := s.db.QueryRowContext(ctx, `PRAGMA page_count`).Scan(&pageCount); err != nil {
+			return err
+		}
+		if err := s.db.QueryRowContext(ctx, `PRAGMA freelist_count`).Scan(&freelistCount); err != nil {
+			return err
+		}
+		if freelistCount >= minFreelistPagesForVacuum && freelistCount*10 >= pageCount {
+			if _, err := s.db.ExecContext(ctx, `PRAGMA auto_vacuum = INCREMENTAL`); err != nil {
+				return err
+			}
+			// VACUUM 会把 auto_vacuum 设置写入数据库头并立即缩小文件。
+			if _, err := s.db.ExecContext(ctx, `VACUUM`); err != nil {
+				return err
+			}
+		}
+	}
+
+	// VACUUM 后截断 WAL，避免主库缩小但 WAL 继续占用空间。
+	if _, err := s.db.ExecContext(ctx, `PRAGMA wal_checkpoint(TRUNCATE)`); err != nil {
+		return err
+	}
 	return nil
 }
 

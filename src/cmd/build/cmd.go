@@ -91,6 +91,12 @@ func releaseBuild(c *kingpin.ParseContext) error {
 }
 
 func goTest(c *kingpin.ParseContext) error {
+	cleanup, err := prepareTestWebappBuild()
+	if err != nil {
+		return err
+	}
+	defer cleanup()
+
 	return utils.ExecCommand([]string{
 		"go", "test",
 		"-tags", "release",
@@ -98,6 +104,32 @@ func goTest(c *kingpin.ParseContext) error {
 		"-coverprofile=coverage.txt",
 		"./src/...",
 	})
+}
+
+// prepareTestWebappBuild 为干净工作区创建临时前端构建占位，
+// 避免 release 标签下的 go:embed 因缺少 build 目录而无法编译。
+func prepareTestWebappBuild() (func(), error) {
+	buildDir := filepath.Join("src", "webapp", "build")
+	if err := os.MkdirAll(buildDir, 0755); err != nil {
+		return nil, fmt.Errorf("创建前端测试构建目录失败: %w", err)
+	}
+
+	entries, err := os.ReadDir(buildDir)
+	if err != nil {
+		return nil, fmt.Errorf("读取前端测试构建目录失败: %w", err)
+	}
+	if len(entries) > 0 {
+		return func() {}, nil
+	}
+
+	placeholder := filepath.Join(buildDir, "index.html")
+	if err := os.WriteFile(placeholder, []byte("<!doctype html><title>bililive-go test placeholder</title>"), 0644); err != nil {
+		return nil, fmt.Errorf("创建前端测试占位文件失败: %w", err)
+	}
+	return func() {
+		_ = os.Remove(placeholder)
+		_ = os.Remove(buildDir)
+	}, nil
 }
 
 func goGenerate(c *kingpin.ParseContext) error {

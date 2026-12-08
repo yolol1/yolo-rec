@@ -12,6 +12,20 @@ Bililive-go是一个支持多种直播平台的直播录制工具
 >
 > 社区维护的第三方生态项目列表见：[docs/third-party.md](docs/third-party.md)
 
+### 运行数据目录
+
+数据库、外部工具、日志和录制文件会在运行过程中持续增长，建议通过
+`app_data_path`、`tool_root_folder`、`log.out_put_folder` 和 `out_put_path`
+把它们放到源码目录之外。例如：
+
+```yaml
+out_put_path: D:\Recordings
+log:
+  out_put_folder: D:\BililiveData\logs
+app_data_path: D:\BililiveData\appdata
+tool_root_folder: D:\BililiveData\tools
+```
+
 ![image](docs/screenshot.webp)
 
 ## 支持网站
