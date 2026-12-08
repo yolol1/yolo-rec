@@ -181,7 +181,8 @@ func DecorateConfigNode(node *yaml.Node) {
 # TS 录制结束后会自动执行无损时间戳修复，避免进度条为 0 或音频轨道无法识别`, "")
 		setFieldComment(featureNode, "twitch_disable_ads_proxy",
 			`# Twitch 的去广告 M3U8 代理地址
-# 为空时使用默认直连，如有卡顿或快进现象可配置代理，如: https://api.ttv.lol/playlist/{{ .Login }}.m3u8`, "")
+# 为空时仅使用 Twitch 官方流地址；如需去广告可自行配置，如: https://example.com/{{ .Login }}.m3u8
+# 社区去广告节点可能随时失效，配置前请先确认可用性`, "")
 	}
 }
 
