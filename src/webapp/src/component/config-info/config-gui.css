@@ -395,7 +395,7 @@
   top: 0;
   z-index: 10;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 12px;
   width: 100%;
   padding: 8px 12px;
@@ -408,22 +408,19 @@
 
 .config-global-quick-nav-title {
   flex-shrink: 0;
+  padding-top: 4px;
   font-size: 12px;
   font-weight: 600;
+  line-height: 22px;
   color: rgba(0, 0, 0, 0.45);
 }
 
 .config-global-quick-nav-links {
   display: flex;
   flex: 1;
+  flex-wrap: wrap;
   gap: 6px;
   min-width: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.config-global-quick-nav-links::-webkit-scrollbar {
-  display: none;
 }
 
 .config-global-quick-nav-link {
@@ -455,7 +452,7 @@
 }
 
 .config-global-form .ant-card {
-  scroll-margin-top: 64px;
+  scroll-margin-top: 120px;
 }
 
 @media screen and (max-width: 768px) {
