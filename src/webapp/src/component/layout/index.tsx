@@ -63,7 +63,7 @@ class RootLayout extends React.Component<Props, State> {
                     <Header className="header small-header">
                         <h3 className="logo-text">Bililive-go</h3>
                     </Header>
-                    <Layout>
+                    <Layout className="main-layout">
                         <Sider
                             className="side-bar"
                             width={200}
