@@ -15,6 +15,10 @@ log:
   rotate_days: 7
 feature:
   remove_symbol_other_character: false
+  # 是否自动将录制视频保存/转封装为 TS 格式（推荐开启，解决 FLV 拖动进度条卡顿问题）
+  # 默认启用，如需关闭请设置为 false
+  # TS 录制结束后会自动执行无损时间戳修复，避免进度条为 0 或音频轨道无法识别
+  save_as_ts: true
 # '{{ .Live.GetPlatformCNName }}/{{ .HostName | filenameFilter }}/[{{ now | date "2006-01-02 15-04-05"}}][{{ .HostName | filenameFilter }}][{{ .RoomName | filenameFilter }}].flv'
 # ./平台名称/主播名字/[时间戳][主播名字][房间名字].flv
 # https://github.com/bililive-go/bililive-go/wiki/More-Tips
@@ -42,15 +46,81 @@ on_record_finished:
   save_cover: false
   cloud_upload:
     enable: false
+    api_url: ""
+    username: ""
+    password: ""
     storage_name: ""
     upload_path_tmpl: /录播归档/{{ .Platform }}/{{ .HostName }}/{{ .RoomName }}-{{ now | date "2006-01-02" }}.{{ .Ext }}
     delete_after_upload: false
+    upload_speed_limit: 0
+    max_concurrent_uploads: 0
+  bili_publish:
+    # 是否启用B站投稿（总开关，仍需房间级开关配合）
+    enable: false
+    # 投稿标题模板，支持 {{ .HostName }}、{{ .RoomName }}、{{ .FileTime }}（录制文件时间）、{{ now }} 等变量
+    title_tmpl: '{{ .HostName }}（{{ .RoomName }}）{{ .FileTime | date "2006-01-02 15:04" }}'
+    # 分P标题模板（多文件投稿时每个分P的标题），支持 {{ .FileTime }}、{{ .Index }}、{{ .FileName }}，留空使用主标题
+    p_title_tmpl: '{{ .FileTime | date "2006-01-02 15:04" }}'
+    # 投稿简介模板，支持同上变量
+    desc_tmpl: 本视频由 bililive-go 自动录制并投稿。
+    # B站分区 tid（21 = 直播，其他分区请自行查询）
+    tid: 21
+    # 优先使用 extract_cover 阶段生成的封面（需同时开启 save_cover）
+    cover_use_extracted: true
+    # 投稿成功后是否删除本地文件，默认 false
+    delete_after: false
+    # 合集标题模板：同一主播的录像会自动加入同名合集（不存在则自动创建），留空表示不加入合集
+    season_tmpl: '{{ .HostName }} 直播录播'
+    # 投稿后不产生投稿动态，默认 true
+    no_dynamic: true
   upload_timing: after_process
+  # 是否将 ASS 弹幕字幕硬编码（烧录）到视频中
+  # 开启后会使用 FFmpeg 重编码视频，将字幕叠加到画面上
+  # 需要同时开启弹幕录制（danmaku_enable）才有 ASS 文件可烧录
+  burn_subtitles: false
+  # 烧录字幕时使用的视频编码器
+  # 默认 libx264（H.264），兼容性最好
+  # 可选 libx265（H.265，压缩率更高但编码更慢）
+  burn_subtitles_codec: libx264
+  # 烧录字幕时的 CRF（恒定速率因子）质量值
+  # 范围 0-51，数值越小画质越好，文件越大
+  # 默认 18（视觉无损），推荐范围 15-23
+  burn_subtitles_crf: "18"
+  # 烧录字幕时的编码预设
+  # 影响编码速度和压缩率的平衡
+  # 可选: ultrafast, superfast, veryfast, faster, fast, medium, slow, slower, veryslow
+  # 默认 medium，越慢画质越好但耗时越长
+  burn_subtitles_preset: medium
+  # 烧录完成后是否删除原始 ASS 字幕文件
+  # 默认 false（保留 ASS 文件）
+  burn_delete_ass: false
+  # 烧录完成后是否删除源视频文件（如 MP4/FLV）
+  # 默认 false（保留源文件，同时存在源文件和烧录后的 MKV）
+  # 开启后仅保留烧录完成的 MKV 文件
+  burn_delete_source: false
 timeout_in_us: 60000000
+danmaku_enable: false
+danmaku:
+  font_size: 36
+  font_name: Microsoft YaHei
+  scroll_area: full
+  scroll_time: 10
+  resolution: 1920x1080
+  outline: 1
+  opacity: 128
+  record_gift: true
+  record_guard: true
+  record_super_chat: true
+  guard_position: bottom-left
+  sc_position: bottom-left
+min_free_space: 1024
 live_rooms: []
 cookies: {}
 # 通知服务配置
 notify:
+  # 录制结束后是否推送录制文件摘要（文件数量、文件名、大小）
+  # 需要至少开启一个通知渠道（Telegram/Email/Bark）才会生效
+  send_recording_summary: false
   telegram:
     # 是否开启Telegram通知
     enable: false
@@ -78,26 +148,42 @@ notify:
     URL: ""
     token: ""
     tag: ""
+  bark:
+    # 是否开启Bark通知(iOS)
+    enable: false
+    # Bark服务器地址，默认 https://api.day.app，支持自建
+    serverURL: https://api.day.app
+    # 设备推送密钥（在Bark App首页获取）
+    deviceKey: ""
+    # 推送铃声（可选，如 alarm、birdsong、glass 等）
+    sound: ""
+    # 通知分组名称（可选）
+    group: bililive-go
+    # 自定义图标URL（可选）
+    icon: ""
+    # 通知级别（可选）: active/timeSensitive/passive/critical
+    level: ""
 app_data_path: test-output\.appdata
 read_only_tool_folder: ""
 tool_root_folder: ""
 task_queue:
   max_concurrent: 3
-# Sentry 错误监控配置（用于收集崩溃日志）
-sentry:
-  # 是否启用 Sentry 错误监控
-  enable: false
 # 代理配置（支持 HTTP 和 SOCKS5 代理）
 proxy:
-  # 是否启用配置的代理
+  # 通用代理开关
   # false: 使用系统环境变量 (HTTP_PROXY, HTTPS_PROXY, ALL_PROXY)
   # true: 使用下方配置的代理地址
   enable: false
-  # 代理地址，支持以下格式：
+  # 通用代理地址，支持以下格式：
   # HTTP 代理: http://host:port 或 http://user:pass@host:port
   # SOCKS5 代理: socks5://host:port 或 socks5://user:pass@host:port
   # 示例: socks5://127.0.0.1:1080 (翻墙软件常用端口)
+  # 此地址同时用于信息获取和下载，除非下方单独配置了专用代理
   url: ""
 openlist:
   port: 5244
   data_path: ""
+platform_configs:
+  douyin:
+    name: ""
+    min_access_interval_sec: 3

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   Tabs, Button, message, Spin, Input, Switch, InputNumber, Form,
-  Tag, Space, Divider, Alert, Modal, Select, Anchor, Affix,
+  Tag, Space, Divider, Alert, Modal, Select,
   List, Badge, Tooltip, Card, Collapse, Popover
 } from 'antd';
 // @ts-ignore
@@ -238,9 +238,11 @@ interface PlatformStatsResponse {
 const EffectiveValue: React.FC<{ value: string; label?: string }> = ({ value, label }) => {
   if (!value) return null;
   return (
-    <div className="config-effective-value">
+    <div className="config-effective-value" title={`${label || '实际生效'}: ${value}`}>
       <InfoCircleOutlined />
-      {label || '实际生效'}: {value}
+      <span className="config-effective-value-text">
+        {label || '实际生效'}: {value}
+      </span>
     </div>
   );
 };
@@ -433,16 +435,6 @@ const GLOBAL_SECTIONS: Array<{ key: string; href: string; title: string }> = [
   ...(ENABLE_PROXY_CONFIG ? [{ key: 'proxy', href: '#global-proxy', title: '代理设置' }] : []),
 ];
 
-// 获取设置页所在的滚动容器：
-// 页面内容区自身可滚动时使用它，否则回退到整页滚动（window）
-const getConfigScrollContainer = (): HTMLElement | Window => {
-  const container = document.querySelector<HTMLElement>('.inside-content-padding');
-  if (container && container.scrollHeight > container.clientHeight + 1) {
-    return container;
-  }
-  return window;
-};
-
 // 全局设置组件
 const GlobalSettings: React.FC<{
   config: EffectiveConfig;
@@ -451,10 +443,16 @@ const GlobalSettings: React.FC<{
 }> = ({ config, onUpdate, loading }) => {
   const [form] = Form.useForm();
 
-  // 阻止 Anchor 点击后通过 pushState 改写 URL，避免干扰 HashRouter 路由；
-  // 滚动跳转由 Anchor 内部基于滚动容器（.inside-content-padding）完成。
-  const handleAnchorClick = (e: React.MouseEvent<HTMLElement>) => {
-    e.preventDefault();
+  const handleSectionClick = (href: string) => {
+    const element = document.getElementById(href.slice(1));
+    if (!element) {
+      return;
+    }
+
+    element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    element.classList.remove('config-item-highlight');
+    window.setTimeout(() => element.classList.add('config-item-highlight'), 0);
+    window.setTimeout(() => element.classList.remove('config-item-highlight'), 2000);
   };
 
   useEffect(() => {
@@ -520,18 +518,22 @@ const GlobalSettings: React.FC<{
 
   return (
     <div className="config-content config-global-layout">
-      <Affix offsetTop={16} target={getConfigScrollContainer}>
-        <div className="config-global-nav">
-          <div className="config-global-nav-title">快捷跳转</div>
-          <Anchor
-            items={GLOBAL_SECTIONS}
-            offsetTop={16}
-            onClick={handleAnchorClick}
-            getContainer={getConfigScrollContainer}
-            affix={false}
-          />
+      <nav className="config-global-quick-nav" aria-label="全局设置快捷跳转">
+        <span className="config-global-quick-nav-title">快速跳转</span>
+        <div className="config-global-quick-nav-links">
+          {GLOBAL_SECTIONS.map(section => (
+            <button
+              key={section.key}
+              type="button"
+              className="config-global-quick-nav-link"
+              data-section={section.href.slice(1)}
+              onClick={() => handleSectionClick(section.href)}
+            >
+              {section.title}
+            </button>
+          ))}
         </div>
-      </Affix>
+      </nav>
       <Form form={form} layout="vertical" className="config-global-form">
         {/* RPC 设置 */}
         <Card title="RPC 服务设置" size="small" style={{ marginBottom: 16 }} id="global-rpc">

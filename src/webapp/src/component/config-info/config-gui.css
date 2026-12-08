@@ -60,6 +60,8 @@
 .config-item {
   display: flex;
   align-items: flex-start;
+  width: 100%;
+  min-width: 0;
   padding: 12px 0;
   border-bottom: 1px solid #f0f0f0;
 }
@@ -80,11 +82,28 @@
   flex: 1;
   display: flex;
   flex-direction: column;
+  min-width: 0;
   gap: 8px;
 }
 
 .config-item-input {
+  width: 100%;
   max-width: 400px;
+  min-width: 0;
+}
+
+.config-item-input .ant-form-item {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.config-item-input .ant-input,
+.config-item-input .ant-input-affix-wrapper,
+.config-item-input .ant-input-number,
+.config-item-input .ant-select,
+.config-item-input .ant-space,
+.config-item-input .ant-btn {
+  max-width: 100%;
 }
 
 .config-item-description {
@@ -94,14 +113,29 @@
 
 /* 实际生效值显示 */
 .config-effective-value {
+  max-width: 100%;
+  min-width: 0;
   font-size: 12px;
+  line-height: 20px;
   color: #1890ff;
   background: #e6f7ff;
   padding: 2px 8px;
   border-radius: 4px;
   display: inline-flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 4px;
+}
+
+.config-effective-value .anticon {
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+
+.config-effective-value-text {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 /* 继承标识 */
@@ -334,46 +368,89 @@
   margin-top: 16px;
 }
 
-/* 全局设置：左侧快捷跳转导航 */
+/* 全局设置：顶部快捷跳转导航 */
 .config-global-layout {
   display: flex;
+  flex-direction: column;
   align-items: flex-start;
-  gap: 24px;
+  gap: 16px;
 }
 
-.config-global-nav {
+.config-global-quick-nav {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 12px;
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid #f0f0f0;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+  backdrop-filter: blur(8px);
+}
+
+.config-global-quick-nav-title {
   flex-shrink: 0;
-  width: 168px;
-  max-height: calc(100vh - 32px);
-  overflow-y: auto;
-  padding-right: 12px;
-  border-right: 1px solid #f0f0f0;
-}
-
-.config-global-nav-title {
   font-size: 12px;
   font-weight: 600;
   color: rgba(0, 0, 0, 0.45);
-  margin-bottom: 8px;
 }
 
-.config-global-nav .ant-anchor-wrapper {
-  background: transparent;
+.config-global-quick-nav-links {
+  display: flex;
+  flex: 1;
+  gap: 6px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.config-global-quick-nav-links::-webkit-scrollbar {
+  display: none;
+}
+
+.config-global-quick-nav-link {
+  flex-shrink: 0;
+  padding: 3px 10px;
+  color: rgba(0, 0, 0, 0.65);
+  font-size: 12px;
+  line-height: 22px;
+  white-space: nowrap;
+  background: #fafafa;
+  border: 1px solid #f0f0f0;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: color 0.2s, background-color 0.2s, border-color 0.2s;
+}
+
+.config-global-quick-nav-link:hover,
+.config-global-quick-nav-link:focus-visible {
+  color: #1677ff;
+  background: #e6f4ff;
+  border-color: #91caff;
+  outline: none;
 }
 
 .config-global-form {
+  width: 100%;
   flex: 1;
   min-width: 0;
 }
 
-/* 窄屏时隐藏全局设置的左侧快捷导航，避免挤压表单空间 */
-@media screen and (max-width: 1200px) {
-  .config-global-layout {
-    display: block;
+.config-global-form .ant-card {
+  scroll-margin-top: 64px;
+}
+
+@media screen and (max-width: 768px) {
+  .config-global-quick-nav-title {
+    display: none;
   }
 
-  .config-global-nav {
-    display: none;
+  .config-global-quick-nav {
+    padding: 6px 8px;
   }
 }
 

@@ -162,7 +162,7 @@ test.describe('设置页面 - 标签页切换', () => {
   });
 });
 
-test.describe('设置页面 - 左侧快捷跳转', () => {
+test.describe('设置页面 - 快捷跳转', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/#/configInfo');
     await page.waitForLoadState('domcontentloaded');
@@ -172,19 +172,19 @@ test.describe('设置页面 - 左侧快捷跳转', () => {
     await page.waitForTimeout(1000);
 
     // 快捷跳转标题可见
-    const navTitle = page.locator('.config-global-nav-title');
+    const navTitle = page.locator('.config-global-quick-nav-title');
     await expect(navTitle).toBeVisible();
 
-    // 导航包含多个设置区块锚点
-    const navItems = page.locator('.config-global-nav .ant-anchor-link');
+    // 导航包含多个设置区块入口
+    const navItems = page.locator('.config-global-quick-nav-link');
     expect(await navItems.count()).toBeGreaterThan(5);
   });
 
   test('点击快捷跳转定位到对应设置区块', async ({ page }) => {
     await page.waitForTimeout(1000);
 
-    // 点击“流偏好配置”锚点
-    await page.locator('.config-global-nav a[href="#global-stream-preference"]').click();
+    // 点击“流偏好配置”入口
+    await page.locator('[data-section="global-stream-preference"]').click();
     await page.waitForTimeout(1200);
 
     // 对应卡片可见且位于视口顶部附近
