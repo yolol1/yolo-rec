@@ -194,5 +194,18 @@ test.describe('设置页面 - 快捷跳转', () => {
     expect(top).toBeGreaterThanOrEqual(0);
     expect(top).toBeLessThan(300);
   });
+
+  test('代理设置可从全局设置快捷跳转直接打开', async ({ page }) => {
+    await page.waitForTimeout(1000);
+
+    await page.locator('[data-section="global-proxy"]').click();
+    await page.waitForTimeout(1200);
+
+    const card = page.locator('#global-proxy');
+    await expect(card).toBeVisible();
+    await expect(card.getByText('启用自定义代理')).toBeVisible();
+    await expect(card.getByText('信息获取代理', { exact: true })).toBeVisible();
+    await expect(card.getByText('下载代理', { exact: true })).toBeVisible();
+  });
 });
 

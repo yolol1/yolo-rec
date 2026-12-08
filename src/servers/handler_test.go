@@ -259,3 +259,58 @@ func TestUpdateConfigUploadTiming(t *testing.T) {
 		})
 	}
 }
+
+func TestUpdateConfigProxy(t *testing.T) {
+	cfg := configs.NewConfig()
+	cfg.OutPutPath = t.TempDir()
+	configs.SetCurrentConfig(cfg)
+
+	updateBody := map[string]any{
+		"proxy": map[string]any{
+			"enable": true,
+			"url":    "http://127.0.0.1:7890",
+			"info_proxy": map[string]any{
+				"enable": true,
+				"url":    "socks5://127.0.0.1:1080",
+			},
+			"download_proxy": map[string]any{
+				"enable": true,
+				"url":    "http://127.0.0.1:8081",
+			},
+		},
+	}
+	bodyBytes, err := json.Marshal(updateBody)
+	require.NoError(t, err)
+
+	recorder := httptest.NewRecorder()
+	request := httptest.NewRequest(http.MethodPatch, "/api/config", bytes.NewReader(bodyBytes))
+	request.Header.Set("Content-Type", "application/json")
+	updateConfig(recorder, request)
+	require.Equal(t, http.StatusOK, recorder.Code)
+
+	updated := configs.GetCurrentConfig()
+	require.True(t, updated.Proxy.Enable)
+	assert.Equal(t, "http://127.0.0.1:7890", updated.Proxy.URL)
+	require.NotNil(t, updated.Proxy.InfoProxy)
+	assert.True(t, updated.Proxy.InfoProxy.Enable)
+	assert.Equal(t, "socks5://127.0.0.1:1080", updated.Proxy.InfoProxy.URL)
+	require.NotNil(t, updated.Proxy.DownloadProxy)
+	assert.True(t, updated.Proxy.DownloadProxy.Enable)
+	assert.Equal(t, "http://127.0.0.1:8081", updated.Proxy.DownloadProxy.URL)
+
+	// 只更新通用开关时，未提交的专用代理配置应保持不变。
+	partialBody, err := json.Marshal(map[string]any{
+		"proxy": map[string]any{"enable": false},
+	})
+	require.NoError(t, err)
+	recorder = httptest.NewRecorder()
+	request = httptest.NewRequest(http.MethodPatch, "/api/config", bytes.NewReader(partialBody))
+	request.Header.Set("Content-Type", "application/json")
+	updateConfig(recorder, request)
+	require.Equal(t, http.StatusOK, recorder.Code)
+
+	updated = configs.GetCurrentConfig()
+	assert.False(t, updated.Proxy.Enable)
+	require.NotNil(t, updated.Proxy.InfoProxy)
+	require.NotNil(t, updated.Proxy.DownloadProxy)
+}

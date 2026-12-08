@@ -29,9 +29,6 @@ import BiliPublishSettings from './BiliPublishSettings';
 const api = new API();
 const { TextArea } = Input;
 
-// 功能开关：代理配置（开发中，设为 false 隐藏 UI）
-// 与后端 configs.EnableProxyConfig 对应
-const ENABLE_PROXY_CONFIG = false;
 const { Panel } = Collapse;
 
 const streamPreferenceHelp = (
@@ -203,6 +200,14 @@ interface EffectiveConfig {
   proxy: {
     enable: boolean;
     url: string;
+    info_proxy?: {
+      enable: boolean;
+      url: string;
+    };
+    download_proxy?: {
+      enable: boolean;
+      url: string;
+    };
   };
   // 流偏好配置（新版）
   stream_preference?: {
@@ -423,6 +428,7 @@ const ConfigField: React.FC<ConfigFieldProps> = ({
 // 全局设置页面的区块快捷导航
 const GLOBAL_SECTIONS: Array<{ key: string; href: string; title: string }> = [
   { key: 'rpc', href: '#global-rpc', title: 'RPC 服务设置' },
+  { key: 'proxy', href: '#global-proxy', title: '代理设置' },
   { key: 'base', href: '#global-base', title: '基础设置' },
   { key: 'log', href: '#global-log', title: '日志设置' },
   { key: 'feature', href: '#global-feature', title: '功能特性' },
@@ -432,7 +438,6 @@ const GLOBAL_SECTIONS: Array<{ key: string; href: string; title: string }> = [
   { key: 'bili-publish', href: '#global-bili-publish', title: 'B站投稿' },
   { key: 'cloud-upload', href: '#global-cloud-upload', title: '云盘上传' },
   { key: 'advanced', href: '#global-advanced', title: '高级设置' },
-  ...(ENABLE_PROXY_CONFIG ? [{ key: 'proxy', href: '#global-proxy', title: '代理设置' }] : []),
 ];
 
 // 全局设置组件
@@ -547,6 +552,70 @@ const GlobalSettings: React.FC<{
               <Input placeholder="例如: :8080 或 127.0.0.1:8080" style={{ width: 300 }} />
             </Form.Item>
           </ConfigField>
+        </Card>
+
+        {/* 代理设置 */}
+        <Card title="代理设置" size="small" style={{ marginBottom: 16 }} id="global-proxy">
+          <ConfigField
+            label="启用自定义代理"
+            description="关闭时使用系统环境变量 HTTP_PROXY、HTTPS_PROXY、ALL_PROXY；开启后使用下方代理地址"
+            valueDisplay={config.proxy?.enable ? '已启用' : '使用系统环境变量'}
+          >
+            <Form.Item name={['proxy', 'enable']} valuePropName="checked" noStyle>
+              <Switch />
+            </Form.Item>
+          </ConfigField>
+          <ConfigField
+            label="通用代理地址"
+            description="同时用于信息获取和下载，除非下方单独配置了专用代理"
+            valueDisplay={config.proxy?.url || '(未设置)'}
+          >
+            <Form.Item name={['proxy', 'url']} noStyle>
+              <Input
+                allowClear
+                placeholder="例如: socks5://127.0.0.1:1080 或 http://127.0.0.1:7890"
+                style={{ width: 400 }}
+              />
+            </Form.Item>
+          </ConfigField>
+
+          <Divider style={{ margin: '12px 0', fontSize: 12 }}>专用代理（可选覆盖）</Divider>
+
+          <ConfigField
+            label="信息获取代理"
+            description="用于获取直播间信息、平台 API 请求等。启用后覆盖通用代理。"
+          >
+            <Form.Item name={['proxy', 'info_proxy', 'enable']} valuePropName="checked" noStyle>
+              <Switch />
+            </Form.Item>
+          </ConfigField>
+          <ConfigField label="信息获取代理地址">
+            <Form.Item name={['proxy', 'info_proxy', 'url']} noStyle>
+              <Input allowClear placeholder="留空则使用通用代理" style={{ width: 400 }} />
+            </Form.Item>
+          </ConfigField>
+
+          <ConfigField
+            label="下载代理"
+            description="用于下载直播流数据。启用后覆盖通用代理。"
+          >
+            <Form.Item name={['proxy', 'download_proxy', 'enable']} valuePropName="checked" noStyle>
+              <Switch />
+            </Form.Item>
+          </ConfigField>
+          <ConfigField label="下载代理地址">
+            <Form.Item name={['proxy', 'download_proxy', 'url']} noStyle>
+              <Input allowClear placeholder="留空则使用通用代理" style={{ width: 400 }} />
+            </Form.Item>
+          </ConfigField>
+
+          <Alert
+            message="代理适用范围"
+            description="支持 HTTP、HTTPS 和 SOCKS5 代理。通过 bililive-tools 间接获取信息的平台（如抖音）暂不受这里的代理设置影响，需要在操作系统或第三方工具层面配置代理。"
+            type="info"
+            showIcon
+            style={{ marginTop: 12 }}
+          />
         </Card>
 
         {/* 基础设置 */}
@@ -851,72 +920,6 @@ const GlobalSettings: React.FC<{
             </Form.Item>
           </ConfigField>
         </Card>
-
-        {/* 代理设置（功能开关控制，开发中） */}
-        {ENABLE_PROXY_CONFIG && (
-          <Card title="代理设置" size="small" style={{ marginBottom: 16 }} id="global-proxy">
-            <ConfigField
-              label="通用代理"
-              description="关闭时使用系统环境变量 (HTTP_PROXY, HTTPS_PROXY, ALL_PROXY)"
-              valueDisplay={config.proxy?.enable ? '已启用' : '使用系统环境变量'}
-            >
-              <Form.Item name={['proxy', 'enable']} valuePropName="checked" noStyle>
-                <Switch />
-              </Form.Item>
-            </ConfigField>
-            <ConfigField
-              label="通用代理地址"
-              description="同时用于信息获取和下载，除非下方单独配置了专用代理"
-              valueDisplay={config.proxy?.url || '(未设置)'}
-            >
-              <Form.Item name={['proxy', 'url']} noStyle>
-                <Input placeholder="例如: socks5://127.0.0.1:1080 或 http://127.0.0.1:7890" style={{ width: 400 }} />
-              </Form.Item>
-            </ConfigField>
-
-            <Divider style={{ margin: '12px 0', fontSize: 12 }}>专用代理（可选覆盖）</Divider>
-
-            <ConfigField
-              label="信息获取代理"
-              description="用于获取直播间信息、平台 API 请求等。启用后覆盖通用代理。"
-            >
-              <Form.Item name={['proxy', 'info_proxy', 'enable']} valuePropName="checked" noStyle>
-                <Switch />
-              </Form.Item>
-            </ConfigField>
-            <ConfigField
-              label="信息获取代理地址"
-            >
-              <Form.Item name={['proxy', 'info_proxy', 'url']} noStyle>
-                <Input placeholder="留空则使用通用代理" style={{ width: 400 }} />
-              </Form.Item>
-            </ConfigField>
-
-            <ConfigField
-              label="下载代理"
-              description="用于下载直播流数据。启用后覆盖通用代理。"
-            >
-              <Form.Item name={['proxy', 'download_proxy', 'enable']} valuePropName="checked" noStyle>
-                <Switch />
-              </Form.Item>
-            </ConfigField>
-            <ConfigField
-              label="下载代理地址"
-            >
-              <Form.Item name={['proxy', 'download_proxy', 'url']} noStyle>
-                <Input placeholder="留空则使用通用代理" style={{ width: 400 }} />
-              </Form.Item>
-            </ConfigField>
-
-            <Alert
-              message="代理限制说明"
-              description="通过 bililive-tools 间接获取信息的平台（如抖音）暂不受代理设置影响。对于这些平台，需要在操作系统层面配置代理。"
-              type="info"
-              showIcon
-              style={{ marginTop: 12 }}
-            />
-          </Card>
-        )}
 
         <div className="config-actions">
           <Button

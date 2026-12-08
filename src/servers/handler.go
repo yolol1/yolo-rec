@@ -1798,6 +1798,12 @@ func applyConfigUpdates(c *configs.Config, updates map[string]interface{}) error
 		if url, ok := proxy["url"].(string); ok {
 			c.Proxy.URL = url
 		}
+		if infoProxy, exists := proxy["info_proxy"]; exists {
+			applyProxyEntryUpdate(&c.Proxy.InfoProxy, infoProxy)
+		}
+		if downloadProxy, exists := proxy["download_proxy"]; exists {
+			applyProxyEntryUpdate(&c.Proxy.DownloadProxy, downloadProxy)
+		}
 	}
 
 	// 处理全局流偏好配置
@@ -1832,6 +1838,32 @@ func applyConfigUpdates(c *configs.Config, updates map[string]interface{}) error
 	}
 
 	return nil
+}
+
+// applyProxyEntryUpdate 更新可选的专用代理配置。
+// 字段缺失时保留原值，显式传入 null 时清除对应配置。
+func applyProxyEntryUpdate(target **configs.ProxyEntry, value interface{}) {
+	if value == nil {
+		*target = nil
+		return
+	}
+
+	updates, ok := value.(map[string]interface{})
+	if !ok {
+		return
+	}
+
+	entry := &configs.ProxyEntry{}
+	if *target != nil {
+		*entry = **target
+	}
+	if enable, ok := updates["enable"].(bool); ok {
+		entry.Enable = enable
+	}
+	if url, ok := updates["url"].(string); ok {
+		entry.URL = url
+	}
+	*target = entry
 }
 
 // updatePlatformConfig 更新平台配置
