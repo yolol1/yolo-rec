@@ -265,6 +265,7 @@ func getLive(writer http.ResponseWriter, r *http.Request) {
 		"host_name":           info.HostName,
 		"room_name":           info.RoomName,
 		"status":              info.Status,
+		"last_error":          info.LastError,
 		"listening":           info.Listening,
 		"recording":           info.Recording,
 		"recording_preparing": info.RecordingPreparing,
@@ -1196,6 +1197,7 @@ func getPlatformStats(writer http.ResponseWriter, r *http.Request) {
 					roomInfo["host_name"] = info.HostName
 					roomInfo["room_name"] = info.RoomName
 					roomInfo["status"] = info.Status
+					roomInfo["last_error"] = info.LastError
 					roomInfo["recording"] = info.Recording
 					roomInfo["recording_preparing"] = info.RecordingPreparing
 					roomInfo["initializing"] = info.Initializing

@@ -1640,8 +1640,8 @@ const PlatformConfigForm: React.FC<{
                   <span className="room-list-item-url">{room.url}</span>
                 </div>
                 <Space>
-                  <Tag color={room.initializing ? 'orange' : room.recording ? 'red' : room.recording_preparing ? 'volcano' : room.is_listening ? (room.status ? 'green' : 'blue') : 'default'}>
-                    {room.initializing ? '初始化' : room.recording ? '录制中' : room.recording_preparing ? '录制准备中' : room.is_listening ? (room.status ? '直播中' : '监控中') : '已停止'}
+                  <Tag color={room.initializing ? 'orange' : room.recording ? 'red' : room.is_listening && room.last_error ? 'red' : room.recording_preparing && room.status ? 'volcano' : room.is_listening ? (room.status ? 'green' : 'blue') : 'default'}>
+                    {room.initializing ? '初始化' : room.recording ? '录制中' : room.is_listening && room.last_error ? '状态异常' : room.recording_preparing && room.status ? '录制准备中' : room.is_listening ? (room.status ? '直播中' : '监控中') : '已停止'}
                   </Tag>
                   {room.live_id && (
                     <Tooltip title="跳转到直播间设置页并展开此直播间">
@@ -2080,7 +2080,7 @@ const RoomSettings: React.FC<{
                 <Space>
                   <span style={{ fontWeight: 600 }}>{room.nick_name || room.host_name || '未知主播'}</span>
                   <Tag>{room.platform_name}</Tag>
-                  <Tag color={room.initializing ? 'orange' : room.recording ? 'red' : room.recording_preparing ? 'volcano' : room.is_listening ? (room.status ? 'green' : 'blue') : 'default'}>{room.initializing ? '初始化' : room.recording ? '录制中' : room.recording_preparing ? '录制准备中' : room.is_listening ? (room.status ? '直播中' : '监控中') : '已停止'}</Tag>
+                  <Tag color={room.initializing ? 'orange' : room.recording ? 'red' : room.is_listening && room.last_error ? 'red' : room.recording_preparing && room.status ? 'volcano' : room.is_listening ? (room.status ? 'green' : 'blue') : 'default'}>{room.initializing ? '初始化' : room.recording ? '录制中' : room.is_listening && room.last_error ? '状态异常' : room.recording_preparing && room.status ? '录制准备中' : room.is_listening ? (room.status ? '直播中' : '监控中') : '已停止'}</Tag>
                 </Space>
                 <span style={{ fontSize: 12, color: '#999' }}>{room.url}</span>
               </div>

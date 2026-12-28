@@ -327,6 +327,8 @@ interface ItemData {
     roomId: string
     lastEndTime?: string
     isLiving: boolean
+    recording: boolean
+    recordingPreparing: boolean
     autoRecord: boolean
     biliPublish: boolean
     cloudUpload: boolean | null // 房间级云上传原始配置：null 跟随全局，true 强制开，false 强制关
@@ -428,6 +430,9 @@ class LiveList extends React.Component<Props, IState> {
                     if (tag === '录制准备中') {
                         color = 'volcano';
                     }
+                    if (tag === '状态异常') {
+                        color = 'red';
+                    }
                     if (tag === '初始化') {
                         color = 'orange';
                     }
@@ -443,12 +448,13 @@ class LiveList extends React.Component<Props, IState> {
         sorter: (a: ItemData, b: ItemData) => {
             const getRecordingPriority = (tags: string[]) => {
                 if (tags.includes('录制中')) return 1;
-                if (tags.includes('录制准备中')) return 2;
-                if (tags.includes('直播中')) return 3;
-                if (tags.includes('监控中')) return 4;
-                if (tags.includes('初始化')) return 5;
-                if (tags.includes('已停止')) return 6;
-                return 7;
+                if (tags.includes('状态异常')) return 2;
+                if (tags.includes('录制准备中')) return 3;
+                if (tags.includes('直播中')) return 4;
+                if (tags.includes('监控中')) return 5;
+                if (tags.includes('初始化')) return 6;
+                if (tags.includes('已停止')) return 7;
+                return 8;
             };
             const diff = getRecordingPriority(a.tags) - getRecordingPriority(b.tags);
             if (diff !== 0) return diff;
@@ -461,7 +467,7 @@ class LiveList extends React.Component<Props, IState> {
         key: 'action',
         dataIndex: 'listening',
         render: (listening: boolean, data: ItemData) => {
-            const isRecording = data.tags.includes('录制中') || data.tags.includes('录制准备中');
+            const isRecording = data.recording || data.recordingPreparing;
             return (
                 <Space size="middle" style={{ whiteSpace: 'nowrap' }} onClick={(e) => e.stopPropagation()}>
                     <Tooltip title={listening ? "停止监控" : "开启监控"}>
@@ -1077,7 +1083,10 @@ class LiveList extends React.Component<Props, IState> {
                         tags.push('初始化');
                     } else if (item.recording === true) {
                         tags.push('录制中');
-                    } else if (item.recording_preparing === true) {
+                    } else if (item.listening === true && item.last_error) {
+                        // 平台状态未知时保留旧 status 值，不能把它继续展示成“录制准备中”。
+                        tags.push('状态异常');
+                    } else if (item.recording_preparing === true && item.status === true) {
                         tags.push('录制准备中');
                     } else if (item.listening === true) {
                         if (item.status === true) {
@@ -1103,6 +1112,8 @@ class LiveList extends React.Component<Props, IState> {
                         roomId: item.id,
                         lastEndTime: item.last_end_time,
                         isLiving: item.status,
+                        recording: item.recording === true,
+                        recordingPreparing: item.recording_preparing === true,
                         autoRecord: item.auto_record,
                         biliPublish: item.bili_publish,
                         cloudUpload: item.cloud_upload === undefined ? null : item.cloud_upload,
@@ -1633,8 +1644,8 @@ class LiveList extends React.Component<Props, IState> {
                                 </div>
                                 <div style={configRowStyle}>
                                     <span style={configLabelStyle}>录制状态</span>
-                                    <Tag color={detail.recording ? 'red' : detail.recording_preparing ? 'volcano' : undefined}>
-                                        {detail.recording ? '录制中' : detail.recording_preparing ? '录制准备中' : '未录制'}
+                                    <Tag color={detail.recording ? 'red' : detail.listening && detail.last_error ? 'red' : detail.recording_preparing && detail.status ? 'volcano' : undefined}>
+                                        {detail.recording ? '录制中' : detail.listening && detail.last_error ? '状态异常' : detail.recording_preparing && detail.status ? '录制准备中' : '未录制'}
                                     </Tag>
                                 </div>
                                 {/* 当前录制画质信息 */}
@@ -2084,7 +2095,7 @@ class LiveList extends React.Component<Props, IState> {
                 column.onFilter = (value: string | number | boolean, record: ItemData) => record.address === value;
             }
             if (column.key === 'tags') {
-                column.filters = ['初始化', '监控中', '直播中', '录制中', '录制准备中', '已停止'].map(text => ({ text, value: text }));
+                column.filters = ['初始化', '监控中', '直播中', '录制中', '录制准备中', '状态异常', '已停止'].map(text => ({ text, value: text }));
                 column.onFilter = (value: string | number | boolean, record: ItemData) => record.tags.includes(value as string);
             }
         })

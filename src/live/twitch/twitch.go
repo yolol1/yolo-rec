@@ -187,7 +187,9 @@ func parsePlaybackToken(body []byte) (value, signature string, err error) {
 		return "", "", fmt.Errorf("解析 Twitch GQL 错误响应: %s", message)
 	}
 	if response.Data.Token == nil || response.Data.Token.Value == "" || response.Data.Token.Signature == "" {
-		return "", "", fmt.Errorf("频道当前未开播或未返回播放令牌")
+		// 播放令牌为空是 Twitch 对已下播频道的明确响应。保留 ErrLiveOffline
+		// 语义，录制器才能结束无效重试并触发 LiveEnd 回收录制器。
+		return "", "", fmt.Errorf("%w: 频道当前未开播或未返回播放令牌", live.ErrLiveOffline)
 	}
 	return response.Data.Token.Value, response.Data.Token.Signature, nil
 }

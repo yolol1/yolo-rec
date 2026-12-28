@@ -106,6 +106,9 @@ func TestParsePlaybackToken(t *testing.T) {
 	if err == nil {
 		t.Fatal("parsePlaybackToken() expected error for missing token")
 	}
+	if !errors.Is(err, live.ErrLiveOffline) {
+		t.Fatalf("parsePlaybackToken() error = %v, want %v", err, live.ErrLiveOffline)
+	}
 }
 
 func TestBuildStreamCandidates(t *testing.T) {
